@@ -3,7 +3,11 @@
    대체 종목은 같은 칸의 세트·반복 처방을 그대로 쓰고, 기록은 자기 id로 따로 쌓는다. */
 const ROUTINES = (() => {
   const META = {
-    'chest-press': { increment: 2.5, restSecs: 150, compound: true, alts: [{ id: 'dumbbell-bench-press', name: '덤벨 벤치프레스', increment: 2 }] },
+    'chest-press': { increment: 2.5, restSecs: 150, compound: true, alts: [
+      { id: 'dumbbell-bench-press', name: '덤벨 벤치프레스', increment: 2 },
+      { id: 'push-up', name: '푸쉬업', bodyweight: true, reps: '10~30', repMin: 10, repMax: 30, restSecs: 90,
+        con: '가슴으로 바닥을 밀어낸다. 몸통은 판자처럼 일직선.', ecc: '2초 내려가 가슴이 주먹 하나 높이까지.', tip: '맨몸이라 반복 수로 진행. 전 세트 30회를 넘기면 발을 벤치에 올린다. 어깨 앞쪽이 찌릿하면 손 간격을 좁히고 중단.' },
+    ] },
     'dumbbell-row': { increment: 2, restSecs: 120, compound: true, alts: [{ id: 'seated-cable-row', name: '시티드 케이블 로우', increment: 2.5 }] },
     'lat-pulldown': { increment: 2.5, restSecs: 150, compound: true, alts: [{ id: 'single-arm-cable-pulldown', name: '원암 케이블 풀다운', increment: 2.5 }] },
     'lateral-raise': { increment: 1, restSecs: 75, compound: false, alts: [{ id: 'cable-lateral-raise', name: '케이블 레터럴 레이즈', increment: 2.5 }] },
@@ -13,6 +17,7 @@ const ROUTINES = (() => {
     'shoulder-press-supported': { increment: 2.5, restSecs: 150, compound: true, alts: [{ id: 'seated-dumbbell-shoulder-press', name: '덤벨 숄더프레스(등받이)', increment: 2 }] },
     'shoulder-press-legacy': { increment: 2.5, restSecs: 150, compound: true, alts: [] },
     'leg-extension': { increment: 2.5, restSecs: 75, compound: false, alts: [] },
+    'leg-press': { increment: 5, restSecs: 120, compound: true, alts: [] },
   };
   const hypertrophyExercise = (id, name, target, sets, reps, repMin, repMax, directMuscle, defKg, weight, tip) => ({
     id, name, target, sets, reps, repMin, repMax, directMuscle, defKg, weight,
@@ -24,7 +29,7 @@ const ROUTINES = (() => {
   });
   return {
     A: {
-      label: '헬스 A', day: '화요일', tag: '상체 근비대 메인 · 8종목', exercises: [
+      label: '헬스 A', day: '화요일', tag: '상체 근비대 메인 · 9종목', exercises: [
         hypertrophyExercise('chest-press', '체스트 프레스', '가슴 직접세트', 4, '6~10', 6, 10, '가슴', 40, '현재 작업중량', '마지막 작업세트 RIR 1~2.'),
         hypertrophyExercise('dumbbell-row', '덤벨 로우', '등/광배 직접세트', 4, '8~12', 8, 12, '등/광배', 16, '현재 작업중량', '마지막 작업세트 RIR 1~2. 허리 회전을 줄인다.'),
         hypertrophyExercise('lat-pulldown', '랫풀다운', '등/광배 직접세트', 3, '8~12', 8, 12, '등/광배', 35, '현재 작업중량', '마지막 작업세트 RIR 1~2.'),
@@ -33,6 +38,7 @@ const ROUTINES = (() => {
         hypertrophyExercise('biceps-curl', '이두 컬', '이두 직접세트', 2, '10~15', 10, 15, '이두', 0, '현재 작업중량', '마지막 작업세트 RIR 1~2.'),
         hypertrophyExercise('triceps-pushdown', '삼두 푸쉬다운', '삼두 직접세트', 2, '10~15', 10, 15, '삼두', 0, '현재 작업중량', '마지막 작업세트 RIR 1~2.'),
         legExtension('하체 재도입 · 증상 기반', 0, '통증 0~2/10, 세트 중 증가 없음, 다음날 악화 없음이 우선이다.'),
+        hypertrophyExercise('leg-press', '레그 프레스', '하체 재도입 · 증상 기반', 3, '10~12', 10, 12, null, 55, '현재 작업중량', '통증 0~2/10, 다음날 악화 없음이 우선. 마지막 작업세트 RIR 2~3.'),
       ],
     },
     B: {
@@ -698,7 +704,9 @@ function effectiveExercise(rk, idx, date) {
   const rec = getRecord(`${rk}_${idx}_${date || todayStr()}`);
   const alt = (base.alts || []).find((a) => a.id === rec.exerciseId);
   if (!alt) return { ...base, baseId: base.id, isVariant: false };
-  return { ...base, id: alt.id, name: alt.name, increment: alt.increment ?? base.increment, defKg: alt.defKg ?? 0, target: `${base.target} · 대체`, baseId: base.id, baseName: base.name, isVariant: true };
+  const over = {};
+  ['reps', 'repMin', 'repMax', 'restSecs', 'con', 'ecc', 'tip', 'bodyweight'].forEach((k) => { if (alt[k] !== undefined) over[k] = alt[k]; });
+  return { ...base, ...over, id: alt.id, name: alt.name, increment: alt.increment ?? base.increment, defKg: alt.defKg ?? 0, target: `${base.target} · 대체`, baseId: base.id, baseName: base.name, isVariant: true };
 }
 function getIncrement(ex) {
   const saved = Number(gls('increment:' + ex.id));
@@ -789,6 +797,14 @@ function getSmartRec(rk, idx, ex, hist, entries, forNext) {
     const lastKg = Progression.topWeight(last, ex.sets);
     const kg = lastKg ? Math.max(0, roundTo(lastKg * 0.85, inc)) : 0;
     return { action: 'REDUCE', kg, msg: `${prefix}지난 기록에 ${last.pain === 'joint' ? '관절 시큰' : '저림/방사통'} → ${kg ? kg + 'kg(약 15%↓)로 ' : ''}통증 없는 범위만` };
+  }
+  if (ex.bodyweight) {
+    if (!last) return { action: 'START', kg: 0, msg: `첫 기록 · 맨몸 세트당 ${ex.repMin}~${ex.repMax}회, 마지막 세트 RIR까지 기록` };
+    const total = Progression.totalReps(last, ex.sets);
+    const allTop = Progression.setValues(last, ex.sets).every((v) => v.reps >= ex.repMax);
+    return allTop
+      ? { action: 'INCREASE', kg: 0, msg: `${prefix}전 세트 ${ex.repMax}회 달성 → 발 올린 디클라인으로 난이도 업` }
+      : { action: 'MAINTAIN', kg: 0, msg: `${prefix}맨몸 · 지난번 총 ${total}회 → +1회 이상 목표` };
   }
   if (!ex.repMax) {
     if (!last) return { action: 'START', kg: ex.defKg || 0, msg: '통증 없는 범위에서 가볍게 시작. 통증 오르면 즉시 중단' };
@@ -1070,7 +1086,7 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
     if (checked) checkedCount++;
     rows += `<div class="set-row${checked ? ' checked' : ''}" id="setRow_${idx}_${s}">
   <span class="set-no">${s + 1}</span>
-  <div class="stepper"><button class="adj-s" type="button" onclick="adj('kg',${idx},${s},-1)" data-idx="${idx}" data-s="${s}" data-type="kg" data-delta="-1" aria-label="${s + 1}세트 중량 ${inc}kg 감소">−</button><input class="rec-inp${prefilled ? ' prefilled' : ''}" type="number" inputmode="decimal" placeholder="kg" id="kg_${idx}_${s}" value="${kgVal}" oninput="onInpChange(${idx},${s})" aria-label="${s + 1}세트 중량 kg"><button class="adj-s" type="button" onclick="adj('kg',${idx},${s},1)" data-idx="${idx}" data-s="${s}" data-type="kg" data-delta="1" aria-label="${s + 1}세트 중량 ${inc}kg 증가">+</button></div>
+  ${ex.bodyweight ? '<div class="bw-tag">맨몸</div>' : `<div class="stepper"><button class="adj-s" type="button" onclick="adj('kg',${idx},${s},-1)" data-idx="${idx}" data-s="${s}" data-type="kg" data-delta="-1" aria-label="${s + 1}세트 중량 ${inc}kg 감소">−</button><input class="rec-inp${prefilled ? ' prefilled' : ''}" type="number" inputmode="decimal" placeholder="kg" id="kg_${idx}_${s}" value="${kgVal}" oninput="onInpChange(${idx},${s})" aria-label="${s + 1}세트 중량 kg"><button class="adj-s" type="button" onclick="adj('kg',${idx},${s},1)" data-idx="${idx}" data-s="${s}" data-type="kg" data-delta="1" aria-label="${s + 1}세트 중량 ${inc}kg 증가">+</button></div>`}
   <div class="stepper reps"><button class="adj-s" type="button" onclick="adj('rp',${idx},${s},-1)" data-idx="${idx}" data-s="${s}" data-type="rp" data-delta="-1" aria-label="${s + 1}세트 횟수 1회 감소">−</button><input class="rec-inp${prefilled ? ' prefilled' : ''}" type="number" inputmode="numeric" placeholder="회" id="rp_${idx}_${s}" value="${rpVal}" oninput="onInpChange(${idx},${s})" aria-label="${s + 1}세트 반복 횟수"><button class="adj-s" type="button" onclick="adj('rp',${idx},${s},1)" data-idx="${idx}" data-s="${s}" data-type="rp" data-delta="1" aria-label="${s + 1}세트 횟수 1회 증가">+</button></div>
   <button class="set-check-btn${checked ? ' checked' : ''}" id="chk_${idx}_${s}" onclick="toggleSetCheck(${idx},${s})" type="button" aria-pressed="${checked}" aria-label="${s + 1}세트 완료">✓</button>
 </div>`;
@@ -1095,12 +1111,15 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
   const base = baseExercise(rk, idx);
   const altBtns = (base.alts || []).length
     ? `<div class="dl"><div class="dl-label">기구가 없으면 대체</div><div class="alt-row">${[{ id: base.id, name: base.name }, ...base.alts].map((a) => `<button type="button" class="inc-chip${a.id === ex.id ? ' pick' : ''}" onclick="switchVariant(${idx},'${a.id}')">${escapeHtml(a.name)}</button>`).join('')}</div></div>` : '';
+  const quickAlts = (base.alts || []).filter((a) => a.bodyweight);
+  const altQuick = quickAlts.length && !finished
+    ? `<div class="alt-quick" role="group" aria-label="오늘 할 종목">${[{ id: base.id, name: base.name }, ...quickAlts].map((a) => `<button type="button" class="aq-btn${a.id === ex.id ? ' pick' : ''}" onclick="switchVariant(${idx},'${a.id}')" aria-pressed="${a.id === ex.id}">${escapeHtml(a.name)}</button>`).join('')}</div>` : '';
   const detail = `<div class="ex-detail" id="exInfo_${idx}">
   <div class="dl"><div class="dl-label">⬆ 수축</div><div class="dl-text">${escapeHtml(ex.con)}</div></div>
   <div class="dl"><div class="dl-label">⬇ 이완</div><div class="dl-text">${escapeHtml(ex.ecc)}</div></div>
   ${ex.tip ? `<div class="tip-box">💡 ${escapeHtml(ex.tip)}</div>` : ''}
   ${ex.warn ? `<div class="warn-box">${escapeHtml(ex.warn)}</div>` : ''}
-  <div class="dl"><div class="dl-label">증량 단위 (± 버튼·증량 추천)</div><div class="alt-row">${incChips}</div></div>
+  ${ex.bodyweight ? '' : `<div class="dl"><div class="dl-label">증량 단위 (± 버튼·증량 추천)</div><div class="alt-row">${incChips}</div></div>`}
   ${altBtns}
 </div>`;
   const status = rec.stopped ? '중단' : finished ? '✓' : `${checkedCount}/${ex.sets}`;
@@ -1113,7 +1132,7 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
   <div class="ex-right"><span class="ex-status" id="exStatus_${idx}">${status}</span><span class="ex-chev">▾</span></div>
 </div>
 ${summaryLine}${detail}
-<div class="rec-body">${insight}${prevLine}<div class="set-head"><span></span><span>kg (±${inc})</span><span>회</span><span></span></div><div class="set-list">${rows}</div>${rirRow}${extra}</div>
+<div class="rec-body">${insight}${prevLine}${altQuick}<div class="set-head"><span></span><span>${ex.bodyweight ? '하중' : `kg (±${inc})`}</span><span>회</span><span></span></div><div class="set-list">${rows}</div>${rirRow}${extra}</div>
 </div>`;
 }
 function toggleCard(idx) {
