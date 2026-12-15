@@ -1163,6 +1163,13 @@ function setIncrement(idx, v) {
   showToast(`${ex.name} 증량 단위 ${v}kg`);
   rerenderCard(idx);
 }
+/* 받침 있으면 '으로', 없거나 ㄹ받침이면 '로' */
+function josaRo(word) {
+  const code = String(word || '').trim().slice(-1).charCodeAt(0) - 0xac00;
+  if (code < 0 || code > 11171) return '로';
+  const jong = code % 28;
+  return jong === 0 || jong === 8 ? '로' : '으로';
+}
 function switchVariant(idx, id, quick) {
   const rKey = `${currentRoutine}_${idx}_${todayStr()}`;
   const rec = getRecord(rKey);
@@ -1175,7 +1182,7 @@ function switchVariant(idx, id, quick) {
   const fresh = { exerciseId: id };
   saveRecord(rKey, fresh);
   const next = effectiveExercise(currentRoutine, idx);
-  showToast(next.isVariant ? `🔁 오늘은 ${next.name}로 대체` : `원래 종목(${next.name})으로`);
+  showToast(next.isVariant ? `🔁 오늘은 ${next.name}${josaRo(next.name)} 대체` : `원래 종목(${next.name})으로`);
   rerenderCard(idx, true);
   if (!quick) document.getElementById('exInfo_' + idx)?.classList.add('show');
   updateProgress();
