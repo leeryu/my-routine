@@ -1182,7 +1182,8 @@ function skipRemaining() {
 }
 function routineFooterHtml(rk, today) {
   const r = ROUTINES[rk];
-  const left = r.exercises.filter((_, i) => !isExerciseFinished(getRecord(`${rk}_${i}_${today}`), effectiveExercise(rk, i, today))).length;
+  const hasChecked = (x) => Object.keys(x).some((k) => k.startsWith('checked_') && x[k]);
+  const left = r.exercises.filter((_, i) => { const x = getRecord(`${rk}_${i}_${today}`); return !isExerciseFinished(x, effectiveExercise(rk, i, today)) && !hasChecked(x); }).length;
   const anyDone = r.exercises.some((_, i) => { const x = getRecord(`${rk}_${i}_${today}`); return x.summary && !x.skipped; });
   if (!anyDone || !left) return '';
   return `<div class="routine-footer"><button type="button" class="foot-btn" onclick="skipRemaining()">⏭ 남은 ${left}종목 건너뛰고 마무리</button><button type="button" class="foot-btn ghost" onclick="copyDayShare('${today}', this)">📋 AI용 복사</button></div>`;
