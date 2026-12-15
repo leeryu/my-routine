@@ -30,7 +30,7 @@
     const workout = clone(completion);
     const exerciseLines = workout.exercises.map((exercise) => {
       const details = [
-        exercise.summary || '세트 상세 없음',
+        exercise.summary || (exercise.skipped ? '오늘 건너뜀' : '세트 상세 없음'),
         exercise.lastRir !== '' && exercise.lastRir !== undefined && exercise.lastRir !== '?' ? `마지막 세트 RIR ${exercise.lastRir}` : '',
         exercise.pain ? `통증 ${exercise.pain}` : '',
         exercise.stopped ? '통증으로 중단' : '',
@@ -94,7 +94,7 @@
   }
 
   function exerciseLine(ex) {
-    if (!ex.summary) return `- ${ex.name}: 미실시`;
+    if (!ex.summary) return `- ${ex.name}: ${ex.skipped ? '오늘 건너뜀(의도적)' : '미실시'}`;
     const extra = [
       has(ex.lastRir) ? `마지막 세트 RIR ${ex.lastRir}` : '',
       ex.pain ? `통증 ${ex.pain}` : '',

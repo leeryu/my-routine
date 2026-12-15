@@ -1030,7 +1030,7 @@ function exRestSecs(ex) {
   return ex.restSecs || 90;
 }
 function isExerciseFinished(rec, ex) {
-  if (rec.stopped) return true;
+  if (rec.stopped || rec.skipped) return true;
   if (!rec.allDone) return false;
   return !ex.repMax || String(rec.lastRir ?? '') !== '';
 }
@@ -1047,7 +1047,7 @@ function renderRoutine() {
   const today = todayStr();
   const entries = recEntries();
   const openIdx = getCurrentExerciseIdx();
-  content.innerHTML = r.exercises.map((_, idx) => exerciseCardHtml(rk, idx, today, entries, idx === openIdx)).join('');
+  content.innerHTML = r.exercises.map((_, idx) => exerciseCardHtml(rk, idx, today, entries, idx === openIdx)).join('') + routineFooterHtml(rk, today);
   updateProgress();
 }
 function exerciseCardHtml(rk, idx, today, entries, isOpen) {
@@ -1097,6 +1097,9 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
   const prevLine = prev
     ? `<div class="rec-prev">지난번 ${shortDate(hist[0].date)} · <b>${recBrief(prev, ex.sets)}</b>${prev.lastRir !== undefined && prev.lastRir !== '' ? ` · RIR ${escapeHtml(prev.lastRir === '?' ? '모름' : prev.lastRir)}` : ''}</div>`
     : fallback ? `<div class="rec-prev">이 루틴 첫 기록 · 최근 ${ROUTINES[fallback.routineKey].label} ${shortDate(fallback.date)} <b>${recBrief(fallback.rec)}</b></div>` : '';
+  const sk = skipStreak(rk, idx, today);
+  const skipLine = sk.total >= 2 && sk.skipped >= 2 && !rec.skipped
+    ? `<div class="rec-prev skip-warn">최근 ${sk.total}회 중 ${sk.skipped}회 건너뜀 · 계속 안 하면 루틴에서 빼는 걸 고려</div>` : '';
   const rirVal = String(rec.lastRir ?? '');
   const needRir = ex.repMax && rec.allDone && rirVal === '';
   const rirRow = ex.repMax
@@ -1106,7 +1109,7 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
   const extra = `<details class="rec-extra-wrap"><summary>통증 · 메모 · 빠른 입력</summary>
 <div class="rec-extra"><select id="pain_${idx}" onchange="saveEx(${idx},true)"><option value="">통증 없음</option><option value="muscle"${painVal === 'muscle' ? ' selected' : ''}>근육 자극</option><option value="joint"${painVal === 'joint' ? ' selected' : ''}>관절 시큰</option><option value="nerve"${painVal === 'nerve' ? ' selected' : ''}>저림/방사통</option></select>
 <textarea class="rec-note" id="note_${idx}" placeholder="오늘 느낌 메모: 광배 느낌, 허리 당김 등" onchange="saveEx(${idx},true)">${escapeHtml(rec.note || '')}</textarea></div>
-<div class="quick-row"><button class="quick-btn" onclick="copyPrevious(${idx})" type="button">지난 기록 복사</button><button class="quick-btn" onclick="sameAsFirst(${idx})" type="button">1세트로 통일</button><button class="quick-btn danger" onclick="stopForPain(${idx})" type="button">통증 중단</button></div></details>`;
+<div class="quick-row"><button class="quick-btn" onclick="copyPrevious(${idx})" type="button">지난 기록 복사</button><button class="quick-btn" onclick="sameAsFirst(${idx})" type="button">1세트로 통일</button><button class="quick-btn danger" onclick="stopForPain(${idx})" type="button">통증 중단</button><button class="quick-btn" onclick="skipExercise(${idx})" type="button">오늘 건너뛰기</button></div></details>`;
   const incChips = [1, 2, 2.5, 5].map((v) => `<button type="button" class="inc-chip${inc === v ? ' pick' : ''}" onclick="setIncrement(${idx},${v})">${v}kg</button>`).join('');
   const base = baseExercise(rk, idx);
   const altBtns = (base.alts || []).length
@@ -1122,18 +1125,67 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
   ${ex.bodyweight ? '' : `<div class="dl"><div class="dl-label">증량 단위 (± 버튼·증량 추천)</div><div class="alt-row">${incChips}</div></div>`}
   ${altBtns}
 </div>`;
-  const status = rec.stopped ? '중단' : finished ? '✓' : `${checkedCount}/${ex.sets}`;
+  const status = rec.skipped ? '건너뜀' : rec.stopped ? '중단' : finished ? '✓' : `${checkedCount}/${ex.sets}`;
   const summaryLine = (finished || rec.stopped) && rec.summary ? `<div class="ex-summary" onclick="toggleCard(${idx})">${escapeHtml(recBrief(rec, ex.sets))}${rec.lastRir && rec.lastRir !== '?' ? ` · RIR ${escapeHtml(rec.lastRir)}` : ''}${rec.stopped ? ' · 통증 중단' : ''}</div>` : '';
   const target = ex.repMax ? `${ex.sets}세트 · ${ex.reps}회 · 휴식 ${formatRestTime(exRestSecs(ex))}` : `${ex.sets}세트 · ${ex.reps} · ${ex.target}`;
-  return `<div class="ex-card${isOpen ? ' open' : ''}${finished ? ' done' : ''}${rec.stopped ? ' stopped' : ''}" id="ex-${idx}">
+  return `<div class="ex-card${isOpen ? ' open' : ''}${finished ? ' done' : ''}${rec.stopped ? ' stopped' : ''}${rec.skipped ? ' skipped' : ''}" id="ex-${idx}">
 <div class="ex-head" onclick="toggleCard(${idx})" role="button" tabindex="0" aria-expanded="${isOpen}" aria-label="${escapeHtml(ex.name)} 펼치기/접기">
   <div class="ex-num">${String(idx + 1).padStart(2, '0')}</div>
   <div class="ex-name-wrap"><span class="ex-name">${escapeHtml(ex.name)}<button class="ex-info-btn" onclick="event.stopPropagation();toggleExInfo(${idx})" type="button" aria-label="${escapeHtml(ex.name)} 폼 가이드·설정">ⓘ</button></span><span class="ex-target">${escapeHtml(target)}</span></div>
   <div class="ex-right"><span class="ex-status" id="exStatus_${idx}">${status}</span><span class="ex-chev">▾</span></div>
 </div>
 ${summaryLine}${detail}
-<div class="rec-body">${insight}${prevLine}${altQuick}<div class="set-head"><span></span><span>${ex.bodyweight ? '하중' : `kg (±${inc})`}</span><span>회</span><span></span></div><div class="set-list">${rows}</div>${rirRow}${extra}</div>
+<div class="rec-body">${rec.skipped ? `<div class="skip-note">⏭ 오늘 건너뜀 <button type="button" class="quick-btn" onclick="unskipExercise(${idx})">되돌리기</button></div>` : ''}${rec.skipped ? '' : insight}${prevLine}${skipLine}${altQuick}<div class="set-head"><span></span><span>${ex.bodyweight ? '하중' : `kg (±${inc})`}</span><span>회</span><span></span></div><div class="set-list">${rows}</div>${rirRow}${extra}</div>
 </div>`;
+}
+/* ── 건너뛰기: 안 하는 종목 때문에 '완료'가 영영 안 뜨는 문제를 막는다 ── */
+function skipStreak(rk, idx, today) {
+  const re = new RegExp(`^rec:${rk}_${idx}_(\\d{4}-\\d{2}-\\d{2})$`);
+  const days = Object.keys(_cache).map((k) => ({ m: k.match(re), rec: _cache[k] }))
+    .filter((x) => x.m && x.m[1] < today && (x.rec.skipped || x.rec.summary))
+    .sort((a, b) => b.m[1].localeCompare(a.m[1]))
+    .slice(0, 3);
+  return { skipped: days.filter((x) => x.rec.skipped).length, total: days.length };
+}
+function skipExercise(idx) {
+  const rKey = `${currentRoutine}_${idx}_${todayStr()}`;
+  const rec = getRecord(rKey);
+  if (Object.keys(rec).some((k) => k.startsWith('checked_') && rec[k])) {
+    showToast('이미 세트를 했어. 건너뛰기 대신 통증 중단이나 그냥 마무리해');
+    return;
+  }
+  saveRecord(rKey, { exerciseId: rec.exerciseId, skipped: true });
+  showToast('⏭ 오늘은 건너뜀');
+  rerenderCard(idx, false);
+  openNextExercise(idx);
+  updateProgress();
+}
+function unskipExercise(idx) {
+  const rKey = `${currentRoutine}_${idx}_${todayStr()}`;
+  const rec = getRecord(rKey);
+  saveRecord(rKey, rec.exerciseId ? { exerciseId: rec.exerciseId } : {});
+  rerenderCard(idx, true);
+  updateProgress();
+}
+function skipRemaining() {
+  if (!currentRoutine) return;
+  const today = todayStr();
+  ROUTINES[currentRoutine].exercises.forEach((_, idx) => {
+    const rKey = `${currentRoutine}_${idx}_${today}`;
+    const rec = getRecord(rKey);
+    if (isExerciseFinished(rec, effectiveExercise(currentRoutine, idx, today))) return;
+    if (Object.keys(rec).some((k) => k.startsWith('checked_') && rec[k])) return;
+    saveRecord(rKey, { exerciseId: rec.exerciseId, skipped: true });
+  });
+  renderRoutine();
+  showToast('⏭ 남은 종목 건너뛰고 마무리');
+}
+function routineFooterHtml(rk, today) {
+  const r = ROUTINES[rk];
+  const left = r.exercises.filter((_, i) => !isExerciseFinished(getRecord(`${rk}_${i}_${today}`), effectiveExercise(rk, i, today))).length;
+  const anyDone = r.exercises.some((_, i) => { const x = getRecord(`${rk}_${i}_${today}`); return x.summary && !x.skipped; });
+  if (!anyDone || !left) return '';
+  return `<div class="routine-footer"><button type="button" class="foot-btn" onclick="skipRemaining()">⏭ 남은 ${left}종목 건너뛰고 마무리</button><button type="button" class="foot-btn ghost" onclick="copyDayShare('${today}', this)">📋 AI용 복사</button></div>`;
 }
 function toggleCard(idx) {
   const card = document.getElementById('ex-' + idx);
@@ -1489,7 +1541,7 @@ function finalizeWorkoutCompletion(routineKey, date) {
   let completion = gls(key);
   if (!completion) {
     const routine = ROUTINES[routineKey];
-    const totalSets = routine.exercises.reduce((sum, ex) => sum + ex.sets, 0);
+    const totalSets = routine.exercises.reduce((sum, ex, i) => sum + (getRecord(`${routineKey}_${i}_${date}`).skipped ? 0 : ex.sets), 0);
     const plan = nextSessionPlan(routineKey, date);
     completion = CompletionSync.buildWorkoutCompletion({
       routineKey,
@@ -1512,6 +1564,7 @@ function finalizeWorkoutCompletion(routineKey, date) {
           pain: rec.pain || '',
           note: rec.note || '',
           stopped: !!rec.stopped,
+          skipped: !!rec.skipped,
           next: plan.find((p) => p.idx === idx)?.msg || '',
         };
       }),
@@ -1538,7 +1591,7 @@ function renderCompleteBanner(completion) {
   const cautionLines = cautions.map((p) => `<li>${p.action === 'REDUCE' ? '📉' : '📊'} ${escapeHtml(p.name)} — ${escapeHtml(p.msg)}</li>`).join('');
   banner.innerHTML = `<div class="done-title">🎉 ${escapeHtml(completion.routineLabel)} 완료</div>
 <p class="done-time">${completed.getHours()}시 ${String(completed.getMinutes()).padStart(2, '0')}분 · 자동 저장됨</p>
-<div class="complete-stats"><div class="cs"><span class="cs-val">${completion.exercises.length}</span><div class="cs-label">종목</div></div><div class="cs"><span class="cs-val">${formatKg(completion.volumeKg)}</span><div class="cs-label">총 볼륨</div></div><div class="cs"><span class="cs-val">${completion.totalSets}</span><div class="cs-label">세트</div></div></div>
+<div class="complete-stats"><div class="cs"><span class="cs-val">${completion.exercises.filter((e) => !e.skipped).length}</span><div class="cs-label">종목</div></div><div class="cs"><span class="cs-val">${formatKg(completion.volumeKg)}</span><div class="cs-label">총 볼륨</div></div><div class="cs"><span class="cs-val">${completion.totalSets}</span><div class="cs-label">세트</div></div></div>
 <div class="done-next"><b>다음 세션 예고</b><ul>${nextLines}${cautionLines}</ul></div>
 <div class="done-advice">${score === null || score === undefined ? '컨디션 미입력' : `컨디션 ${score}점`} · 단백질 ${PROTEIN_TARGET_TEXT} · 수면 7시간+${completion.routineKey === 'B' ? ' · 토요일 메인 수영 전 회복 우선' : ''}</div>
 <div class="done-btns"><button class="cal-btn" id="calBtn" type="button" onclick="copyDayShare('${completion.date}', this)">📋 AI용 복사</button><button class="cal-btn" type="button" onclick="exportBackup()">📤 백업</button></div>
@@ -1572,6 +1625,7 @@ function collectGymSession(rk, date) {
       pain: rec.pain || '',
       note: rec.note || '',
       stopped: !!rec.stopped,
+      skipped: !!rec.skipped,
       prev: prev ? `${shortDate(prev.date)} ${prev.rec.summary}` : '',
       next: frozen?.next ?? livePlan.find((p) => p.idx === idx)?.msg ?? '',
     };
