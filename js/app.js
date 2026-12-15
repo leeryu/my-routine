@@ -1113,7 +1113,7 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
     ? `<div class="dl"><div class="dl-label">기구가 없으면 대체</div><div class="alt-row">${[{ id: base.id, name: base.name }, ...base.alts].map((a) => `<button type="button" class="inc-chip${a.id === ex.id ? ' pick' : ''}" onclick="switchVariant(${idx},'${a.id}')">${escapeHtml(a.name)}</button>`).join('')}</div></div>` : '';
   const quickAlts = (base.alts || []).filter((a) => a.bodyweight);
   const altQuick = quickAlts.length && !finished
-    ? `<div class="alt-quick" role="group" aria-label="오늘 할 종목">${[{ id: base.id, name: base.name }, ...quickAlts].map((a) => `<button type="button" class="aq-btn${a.id === ex.id ? ' pick' : ''}" onclick="switchVariant(${idx},'${a.id}')" aria-pressed="${a.id === ex.id}">${escapeHtml(a.name)}</button>`).join('')}</div>` : '';
+    ? `<div class="alt-quick" role="group" aria-label="오늘 할 종목">${[{ id: base.id, name: base.name }, ...quickAlts].map((a) => `<button type="button" class="aq-btn${a.id === ex.id ? ' pick' : ''}" onclick="switchVariant(${idx},'${a.id}',true)" aria-pressed="${a.id === ex.id}">${escapeHtml(a.name)}</button>`).join('')}</div>` : '';
   const detail = `<div class="ex-detail" id="exInfo_${idx}">
   <div class="dl"><div class="dl-label">⬆ 수축</div><div class="dl-text">${escapeHtml(ex.con)}</div></div>
   <div class="dl"><div class="dl-label">⬇ 이완</div><div class="dl-text">${escapeHtml(ex.ecc)}</div></div>
@@ -1163,7 +1163,7 @@ function setIncrement(idx, v) {
   showToast(`${ex.name} 증량 단위 ${v}kg`);
   rerenderCard(idx);
 }
-function switchVariant(idx, id) {
+function switchVariant(idx, id, quick) {
   const rKey = `${currentRoutine}_${idx}_${todayStr()}`;
   const rec = getRecord(rKey);
   const ex = effectiveExercise(currentRoutine, idx);
@@ -1177,7 +1177,7 @@ function switchVariant(idx, id) {
   const next = effectiveExercise(currentRoutine, idx);
   showToast(next.isVariant ? `🔁 오늘은 ${next.name}로 대체` : `원래 종목(${next.name})으로`);
   rerenderCard(idx, true);
-  document.getElementById('exInfo_' + idx)?.classList.add('show');
+  if (!quick) document.getElementById('exInfo_' + idx)?.classList.add('show');
   updateProgress();
 }
 
@@ -2364,7 +2364,7 @@ function renderExerciseProgress() {
     if (i === data.length - 1 || i === 0 || data.length <= 6) svg += `<text x="${x}" y="${H - 4}" text-anchor="middle" fill="var(--text-3)" font-size="9">${shortDate(d.x)}</text>`;
   });
   const last = data[data.length - 1];
-  svg += `<text x="${xS(data.length - 1)}" y="${yS(last.y) - 9}" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="bold">${Math.round(last.y)}</text></svg>`;
+  svg += `<text x="${xS(data.length - 1)}" y="${yS(last.y) - 9}" text-anchor="middle" fill="var(--accent-text)" font-size="11" font-weight="bold">${Math.round(last.y)}</text></svg>`;
   area.innerHTML = `${svg}<div class="chart-legend">${metricLabel} · <i class="lg-a"></i>A <i class="lg-b"></i>B</div>`;
   /* PR: 최고 중량 세트, 현재 작업중량에서 최다 반복 세트 */
   let heavy = null;
@@ -2629,7 +2629,7 @@ function applyTheme() {
   const pref = themePref();
   const dark = pref === 'dark' || (pref === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   document.body.classList.toggle('dark', !!dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1b1b33' : '#6c5ce7');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0b0c0e');
 }
 function setTheme(pref) {
   if (pref === 'auto') dls('theme');
