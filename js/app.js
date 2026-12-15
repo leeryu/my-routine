@@ -29,7 +29,7 @@ const ROUTINES = (() => {
   });
   return {
     A: {
-      label: '헬스 A', day: '화요일', tag: '상체 근비대 메인 · 9종목', exercises: [
+      label: '헬스 A', day: '화요일', tag: '상체 근비대 메인 · 8종목', exercises: [
         hypertrophyExercise('chest-press', '체스트 프레스', '가슴 직접세트', 4, '6~10', 6, 10, '가슴', 40, '현재 작업중량', '마지막 작업세트 RIR 1~2.'),
         hypertrophyExercise('dumbbell-row', '덤벨 로우', '등/광배 직접세트', 4, '8~12', 8, 12, '등/광배', 16, '현재 작업중량', '마지막 작업세트 RIR 1~2. 허리 회전을 줄인다.'),
         hypertrophyExercise('lat-pulldown', '랫풀다운', '등/광배 직접세트', 3, '8~12', 8, 12, '등/광배', 35, '현재 작업중량', '마지막 작업세트 RIR 1~2.'),
@@ -37,7 +37,6 @@ const ROUTINES = (() => {
         hypertrophyExercise('reverse-pec-deck', '리버스 펙덱', '후면삼각근 직접세트', 3, '12~20', 12, 20, '후면삼각근', 40, '현재 작업중량', '마지막 작업세트 RIR 1~2.'),
         hypertrophyExercise('biceps-curl', '이두 컬', '이두 직접세트', 2, '10~15', 10, 15, '이두', 0, '현재 작업중량', '마지막 작업세트 RIR 1~2.'),
         hypertrophyExercise('triceps-pushdown', '삼두 푸쉬다운', '삼두 직접세트', 2, '10~15', 10, 15, '삼두', 0, '현재 작업중량', '마지막 작업세트 RIR 1~2.'),
-        legExtension('하체 재도입 · 증상 기반', 0, '통증 0~2/10, 세트 중 증가 없음, 다음날 악화 없음이 우선이다.'),
         hypertrophyExercise('leg-press', '레그 프레스', '하체 재도입 · 증상 기반', 3, '10~12', 10, 12, null, 55, '현재 작업중량', '통증 0~2/10, 다음날 악화 없음이 우선. 마지막 작업세트 RIR 2~3.'),
       ],
     },
@@ -471,6 +470,25 @@ async function migrateV14() {
   after[MIGRATION_STATUS_V14] = { status: 'completed', completedAt: new Date().toISOString(), sourceSchemaVersion: 13, movedKeys: transformed.moves.map(({ from, to }) => ({ from, to })) };
   await StorageMigration.commitSnapshot({ set: persistSet, delete: persistDelete }, before, after, [MIGRATION_STATUS_V14, 'storageSchemaVersion']);
   return { status: 'completed' };
+}
+/* 헬스 A에서 레그 익스텐션 칸을 뺐다: 레그 프레스가 8번째 칸(idx 8 → 7)으로 올라온다.
+   옛 칸 번호(A_8)에 저장된 레그 프레스 기록을 새 칸 번호(A_7)로 옮긴다. 이미 같은 날 A_7에 실제 기록이 있으면 건드리지 않는다. */
+function migrateLegPressSlot() {
+  const re = /^rec:A_8_(\d{4}-\d{2}-\d{2})$/;
+  let moved = 0, skipped = 0;
+  Object.keys(_cache).forEach((key) => {
+    const m = key.match(re);
+    if (!m) return;
+    const rec = _cache[key];
+    if (!rec || (rec.exerciseId && rec.exerciseId !== 'leg-press')) return;
+    const target = `rec:A_7_${m[1]}`;
+    const existing = _cache[target];
+    if (existing && (existing.summary || existing.skipped || Object.keys(existing).some((k) => k.startsWith('checked_') && existing[k]))) { skipped++; return; }
+    sls(target, { ...rec, exerciseId: 'leg-press' });
+    dls(key);
+    moved++;
+  });
+  return { moved, skipped };
 }
 async function initStorage() {
   const localSnapshot = {};
@@ -2734,6 +2752,7 @@ initStorage().then(async () => {
     await migrateV12();
     await migrateV13();
     await migrateV14();
+    migrateLegPressSlot();
   } catch (error) {
     console.error('[storage migration] initialization failed', error);
   }
