@@ -1976,16 +1976,25 @@ function saveNotionWebhookSettings() {
   if (enabled) flushNotionWebhookOutbox();
   return true;
 }
+/* 중계기 응답(JSON)을 읽어 실제로 Notion에 들어갔는지 확인한다.
+   예전엔 no-cors로 보내고 무조건 '전달됨' 처리해서, 중계기가 거절해도 앱은 몰랐다. */
 async function postNotionWebhook(config, payload) {
-  await fetch(webhookEndpoint(config), {
+  const res = await fetch(webhookEndpoint(config), {
     method: 'POST',
-    mode: 'no-cors',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
-    keepalive: true,
+    redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
     body: JSON.stringify(payload),
   });
+  let body = null;
+  try { body = await res.json(); } catch {}
+  if (!res.ok || !body || body.ok !== true) {
+    const err = new Error(body?.error || `중계기 응답 이상 (HTTP ${res.status})`);
+    err.relay = true;
+    throw err;
+  }
+  return body;
 }
 async function testNotionWebhook() {
   if (!saveNotionWebhookSettings()) return;
@@ -2004,10 +2013,13 @@ async function testNotionWebhook() {
       notion: { title: '내 루틴 시험 기록', markdown: '# 내 루틴 시험 기록\n\nNotion 연동이 정상입니다.' },
       message: '내 루틴 Notion 웹훅 시험 전송',
     });
-    showToast('📨 시험 전송을 중계기에 전달했어 — Notion에서 확인');
+    showToast('✅ 중계기·Notion 운동로그 연결 정상');
+    setNotionSyncStatus('✅ 시험 전송 성공 — 운동로그 DB 접근 확인');
   } catch (error) {
     console.error('[notion webhook] test failed', error);
-    showToast('⚠️ 시험 전송 실패 — URL·네트워크 확인');
+    const msg = error.relay ? error.message : 'URL·네트워크 확인';
+    showToast('⚠️ 시험 전송 실패 — ' + msg);
+    setNotionSyncStatus('⚠️ ' + msg, true);
   }
 }
 function enqueueNotionCompletion(completion) {
@@ -2047,10 +2059,10 @@ async function flushNotionWebhookOutbox() {
         sls(NOTION_WEBHOOK_OUTBOX, outbox);
         const delivered = gls(NOTION_WEBHOOK_DELIVERED) || [];
         if (!delivered.includes(event.eventId)) sls(NOTION_WEBHOOK_DELIVERED, [...delivered, event.eventId].slice(-400));
-        setNotionSyncStatus('✅ Notion 중계기에 전달됨');
+        setNotionSyncStatus('✅ Notion 운동로그에 기록됨');
       } catch (error) {
         console.error('[notion webhook] delivery failed', error);
-        setNotionSyncStatus('⚠️ 기록 보류 — 온라인이 되면 자동 재시도', true);
+        setNotionSyncStatus(error.relay ? `⚠️ Notion 기록 실패 — ${error.message} (설정에서 시험 전송으로 확인)` : '⚠️ 기록 보류 — 온라인이 되면 자동 재시도', true);
         break;
       }
     }
