@@ -11,9 +11,11 @@ function ok(name, value) {
   console.log(`ok - ${name}`);
 }
 
-ok('navigation is workout, history, daily, and settings',
-  /const tabs = \['gym', 'history', 'daily', 'settings'\]/.test(app) &&
-  !/id="tab-(rehab|swim|rules)"/.test(html));
+ok('navigation is workout and settings only (history/daily tabs removed)',
+  /const tabs = \['gym', 'settings'\]/.test(app) &&
+  !/id="tab-(rehab|swim|rules|history|daily)"/.test(html) &&
+  !/switchTab\('(history|daily)'\)/.test(html) &&
+  /id="extraBox"/.test(html) && /id="dailyLogBox"/.test(html) && /id="histLog"/.test(html));
 ok('removed feature modules are not loaded or cached',
   !/js\/rehab\.js/.test(html) && !/js\/rehab\.js/.test(sw));
 ok('workout tab uses a sticky top bar, one-line set rows and a single dock timer',
@@ -33,7 +35,7 @@ ok('browser bundle contains no Notion token', !/NOTION_TOKEN/.test(app + html));
 ok('calendar no longer renders rehabilitation markers',
   !/corrDoneCount/.test(app) && !/교정 전체 수행일/.test(html));
 ok('C routine remains optional while weekly schedule uses Sat/Sun swimming',
-  /day: '선택 루틴'/.test(app) && /id="tab-daily"/.test(html) &&
+  /day: '선택 루틴'/.test(app) && /id="tab-gym"/.test(html) &&
   /js\/progression\.js/.test(html) && /js\/progression\.js/.test(sw));
 ok('weekly schedule has a single source and legacy duplicates are gone',
   /const WEEK_PLAN = \[/.test(app) && !/WEEKLY_SCHEDULE_BASE/.test(app) && !/const DAY_INFO/.test(app));

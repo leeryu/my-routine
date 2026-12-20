@@ -30,56 +30,18 @@
 <main class="main">
   <!-- 오늘 운동 -->
   <section class="tab-panel active" id="tab-gym" aria-label="오늘 운동">
+    <div id="shiftNote"></div>
     <div id="dayCard"></div>
     <div id="readinessBox"></div>
     <div class="complete-banner" id="completeBanner" aria-live="polite"></div>
     <div id="routineContent"></div>
     <div id="lowerBodyInline"></div>
-    <button class="ai-btn share-today" type="button" onclick="copyDayShare(todayStr(), this)">📋 오늘 운동 AI용 복사 (Claude · ChatGPT)</button>
-  </section>
-
-  <!-- 기록 -->
-  <section class="tab-panel" id="tab-history" aria-label="기록">
-    <details class="hist-sec" open>
-      <summary><div class="sec-hdr"><div class="sec-icon">📆</div><div class="sec-title">이번 주</div><span class="sec-chev">▾</span></div></summary>
-      <div class="weekly-report" id="weekReport"></div>
-    </details>
-    <details class="hist-sec" open>
-      <summary><div class="sec-hdr"><div class="sec-icon">📈</div><div class="sec-title">종목 진행</div><div class="sec-badge">차트 · PR</div><span class="sec-chev">▾</span></div></summary>
-      <div class="chart-box">
-        <div class="chart-sel-row" id="chartSel"></div>
-        <div id="chartArea"><div class="chart-empty">운동을 선택하세요</div></div>
-        <div id="prBox"></div>
-      </div>
-    </details>
-    <details class="hist-sec" open>
-      <summary><div class="sec-hdr"><div class="sec-icon">⚖️</div><div class="sec-title">몸·영양 추세</div><span class="sec-chev">▾</span></div></summary>
-      <div class="ws-summary-box" id="weeklySummaryBox"></div>
-    </details>
-    <details class="hist-sec">
-      <summary><div class="sec-hdr"><div class="sec-icon">📋</div><div class="sec-title">최근 기록</div><span class="sec-chev">▾</span></div></summary>
-      <div id="histLog"></div>
-    </details>
-  </section>
-
-  <!-- 데일리 -->
-  <section class="tab-panel" id="tab-daily" aria-label="데일리">
-    <details class="hist-sec" open>
-      <summary><div class="sec-hdr"><div class="sec-icon">📅</div><div class="sec-title">주간 스케줄</div><span class="sec-chev">▾</span></div></summary>
-      <div class="ws-box" id="weeklyScheduleBox"></div>
-    </details>
-    <details class="hist-sec" open>
-      <summary><div class="sec-hdr"><div class="sec-icon">🍚</div><div class="sec-title">오늘 칼로리·매크로</div><span class="sec-chev">▾</span></div></summary>
-      <div id="calorieTableBox"></div>
-    </details>
-    <details class="hist-sec" open>
-      <summary><div class="sec-hdr"><div class="sec-icon">📝</div><div class="sec-title">오늘 기록</div><span class="sec-chev">▾</span></div></summary>
+    <div id="extraBox"></div>
+    <details class="hist-sec body-sec">
+      <summary><div class="sec-hdr"><div class="sec-icon">⚖️</div><div class="sec-title">오늘 몸·영양</div><div class="sec-badge">체중·kcal·단백질</div><span class="sec-chev">▾</span></div></summary>
       <div id="dailyLogBox"></div>
     </details>
-    <details class="hist-sec">
-      <summary><div class="sec-hdr"><div class="sec-icon">🦵</div><div class="sec-title">하체 재도입 트래커</div><span class="sec-chev">▾</span></div></summary>
-      <div id="lowerBodyBox"></div>
-    </details>
+    <button class="ai-btn share-today" type="button" onclick="copyDayShare(todayStr(), this)">📋 오늘 운동 AI용 복사 (Claude · ChatGPT)</button>
   </section>
 
   <!-- 설정 -->
@@ -89,6 +51,8 @@
       <div class="set-line"><span>테마</span><div class="seg" id="themeSeg" role="group" aria-label="테마"></div></div>
       <label class="set-line"><span>휴식 종료음</span><input type="checkbox" id="soundSetting" onchange="toggleSound()"></label>
     </div>
+    <div class="sec-hdr"><div class="sec-icon">📋</div><div class="sec-title">최근 기록 · AI 복사</div></div>
+    <div class="recent-box" id="histLog"></div>
     <div class="sec-hdr"><div class="sec-icon">💾</div><div class="sec-title">데이터 관리</div></div>
     <div class="backup-box">
       <div class="backup-note" id="backupNote">마지막 백업: 확인 중…</div>
@@ -121,8 +85,6 @@
   <button type="button" class="dock-toggle" id="dockToggle" onclick="toggleBottomDockMode()" aria-label="휴식 타이머 보기">⏱</button>
   <nav class="bnav" id="bnav">
     <button class="bnav-btn active" type="button" onclick="switchTab('gym')"><span class="bnav-icon">🏋️</span><span class="bnav-label">오늘 운동</span></button>
-    <button class="bnav-btn" type="button" onclick="switchTab('history')"><span class="bnav-icon">📊</span><span class="bnav-label">기록</span></button>
-    <button class="bnav-btn" type="button" onclick="switchTab('daily')"><span class="bnav-icon">📅</span><span class="bnav-label">데일리</span></button>
     <button class="bnav-btn" type="button" onclick="switchTab('settings')"><span class="bnav-icon">⚙️</span><span class="bnav-label">설정</span></button>
   </nav>
   <div class="bottom-rest-bar" id="bottomRestBar" role="timer" aria-live="polite">

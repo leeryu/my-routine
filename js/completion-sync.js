@@ -86,7 +86,8 @@
   }
 
   /* ── AI(Claude·ChatGPT)에 그대로 붙여넣는 하루 운동 프롬프트 ──
-     day: { date, weekday, gym, swim, core, body, context[] }
+     day: { date, weekday, gym, extras, swim, core, body, context[] }
+     extras: { volumeKg, totalSets, exercises[] } | null — 루틴 밖에서 추가로 한 종목
      gym: { routineLabel, volumeKg, totalSets, readiness, exercises[] } | null
      exercise: { name, summary, lastRir, pain, note, stopped, prev, next } */
   function has(v) {
@@ -130,6 +131,14 @@
       sections.push(lines.join('\n'));
     }
 
+    const extras = day.extras && Array.isArray(day.extras.exercises) ? day.extras.exercises.filter((ex) => ex && ex.summary) : [];
+    if (extras.length) {
+      const lines = ['## 추가 종목 (루틴 외)'];
+      if (day.extras.totalSets) lines.push(`총 ${day.extras.totalSets}세트${day.extras.volumeKg ? ` / 볼륨 ${day.extras.volumeKg}kg` : ''}`);
+      lines.push('', ...extras.map(exerciseLine));
+      sections.push(lines.join('\n'));
+    }
+
     if (day.swim) {
       const w = day.swim;
       const parts = [
@@ -159,6 +168,7 @@
 
     const asks = ['오늘 운동의 볼륨·강도가 적절했는지 평가'];
     if (day.gym) asks.push('다음 헬스 세션의 종목별 중량·반복 수 제안 (위 앱 제안이 타당한지 검토 포함)');
+    if (extras.length) asks.push('추가 종목을 다음에도 할 때 중량·반복 제안과, 루틴 회복(특히 다음 헬스·수영)에 부담이 없는지');
     asks.push('회복(식사·수면·활동량)에서 챙길 점', '통증·폼에서 주의할 점');
     const request = ['## 요청', ...asks.map((a, i) => `${i + 1}. ${a}`), '', '결론부터 짧게, 근거가 부족하면 필요한 추가 정보를 먼저 물어봐 줘.'].join('\n');
 
