@@ -1,5 +1,5 @@
 /* 배포 시 앱 파일 변경이 있으면 CACHE 버전을 올릴 것 (v1 → v2 …) */
-const CACHE = 'routine-v23';
+const CACHE = 'routine-v24';
 const CORE = [
   './',
   './index.html',
@@ -33,12 +33,13 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-/* 네트워크 우선 → 성공 시 캐시 갱신, 실패(오프라인) 시 캐시 폴백 */
+/* 네트워크 우선 → 성공 시 캐시 갱신, 실패(오프라인) 시 캐시 폴백.
+   cache:'no-cache' = 브라우저 HTTP 캐시(GitHub Pages max-age=600)를 건너뛰고 서버에 재검증해서 배포 직후에도 새 파일을 받는다 */
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   if (new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();

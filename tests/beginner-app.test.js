@@ -15,7 +15,15 @@ ok('navigation is workout and settings only (history/daily tabs removed)',
   /const tabs = \['gym', 'settings'\]/.test(app) &&
   !/id="tab-(rehab|swim|rules|history|daily)"/.test(html) &&
   !/switchTab\('(history|daily)'\)/.test(html) &&
-  /id="extraBox"/.test(html) && /id="dailyLogBox"/.test(html) && /id="histLog"/.test(html));
+  /id="extraBox"/.test(html) && /id="histLog"/.test(html));
+ok('workout tab drops readiness, lower-body session and body/nutrition areas',
+  !/id="(readinessBox|lowerBodyInline|dailyLogBox)"/.test(html) &&
+  !/renderReadiness\(\);|renderLowerBodyInline\(\);|renderDailyLogForm\(\);/.test(app.slice(app.indexOf('function renderGymTab'), app.indexOf('function renderShiftNote'))));
+ok('routine, day card and settings share the extra-box hero design',
+  /function routineHeroHtml/.test(app) && /class="xbox rbox"/.test(app) && /class="xbox day-box"/.test(app) &&
+  /class="xbox warn"/.test(app) && /class="xbox set-hero"/.test(html) && /id="settingsStats"/.test(html));
+ok('service worker revalidates past the browser HTTP cache',
+  /fetch\(e\.request, \{ cache: 'no-cache' \}\)/.test(sw));
 ok('removed feature modules are not loaded or cached',
   !/js\/rehab\.js/.test(html) && !/js\/rehab\.js/.test(sw));
 ok('workout tab uses a sticky top bar, one-line set rows and a single dock timer',

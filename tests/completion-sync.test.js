@@ -53,3 +53,8 @@ const swimOnly = sync.buildDayPrompt({ date: '2026-09-19', swim: { distanceM: 15
 assert.ok(!/헬스/.test(swimOnly) && /1500m/.test(swimOnly), 'non-gym days omit the gym section');
 assert.ok(!/다음 헬스 세션/.test(swimOnly));
 console.log('ok - day prompt covers gym, swim, core, body and omits empty sections');
+// 컨디션 입력 UI가 없어졌으니 미입력 줄은 빼고, 예전에 입력한 날만 넣는다
+assert.match(prompt, /컨디션: 수면 4\/5 · 피로 2\/5 · 통증 1\/5/);
+const noReady = sync.buildDayPrompt({ date: '2026-12-22', gym: { routineLabel: '헬스 A', volumeKg: 0, totalSets: 0, readiness: { sleep: null, fatigue: null, pain: null, score: null }, exercises: [] } });
+assert.ok(!/컨디션/.test(noReady), 'missing readiness adds no line');
+console.log('ok - day prompt skips the readiness line when it was never entered');

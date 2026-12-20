@@ -32,20 +32,15 @@
   <section class="tab-panel active" id="tab-gym" aria-label="오늘 운동">
     <div id="shiftNote"></div>
     <div id="dayCard"></div>
-    <div id="readinessBox"></div>
     <div class="complete-banner" id="completeBanner" aria-live="polite"></div>
     <div id="routineContent"></div>
-    <div id="lowerBodyInline"></div>
     <div id="extraBox"></div>
-    <details class="hist-sec body-sec">
-      <summary><div class="sec-hdr"><div class="sec-icon">⚖️</div><div class="sec-title">오늘 몸·영양</div><div class="sec-badge">체중·kcal·단백질</div><span class="sec-chev">▾</span></div></summary>
-      <div id="dailyLogBox"></div>
-    </details>
     <button class="ai-btn share-today" type="button" onclick="copyDayShare(todayStr(), this)">📋 오늘 운동 AI용 복사 (Claude · ChatGPT)</button>
   </section>
 
   <!-- 설정 -->
   <section class="tab-panel" id="tab-settings" aria-label="설정">
+    <section class="xbox set-hero"><div class="xbox-hero"><div class="xbox-kicker">MY ROUTINE</div><div class="xbox-title">설정 · 기록</div><div class="xbox-sub">지금까지 쌓은 운동일 · 날짜별 AI 복사 · 백업</div><div class="xbox-stats" id="settingsStats"></div></div></section>
     <div class="sec-hdr"><div class="sec-icon">🎨</div><div class="sec-title">화면·소리</div></div>
     <div class="settings-box">
       <div class="set-line"><span>테마</span><div class="seg" id="themeSeg" role="group" aria-label="테마"></div></div>
