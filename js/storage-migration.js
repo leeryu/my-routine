@@ -363,6 +363,7 @@
       key === 'wh' ||
       key === 'swimLogs' ||
       key === 'coreLogs' ||
+      key === 'extraLogs' ||
       key === 'streak' ||
       key === 'dailyLog' ||
       key === 'lowerBodyProgress' ||
