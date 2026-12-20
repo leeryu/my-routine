@@ -517,16 +517,12 @@ div.hist-log-item,.hist-log-item>summary{display:flex;gap:12px;align-items:flex-
 .xbox.rbox{margin:0 0 12px}
 .xbox.rbox .xbox-hero,.xbox.set-hero .xbox-hero{padding-bottom:14px}
 .xbox.set-hero{margin:0 0 18px}
-.xbox.day-box,.xbox.warn{margin:0 0 12px}
+.xbox.day-box{margin:0 0 12px}
 .xbox-hero .day-tabs{position:relative;z-index:1;margin:14px 0 0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);border-radius:14px}
 .xbox-hero .day-tabs button{min-height:40px;border-radius:11px;color:rgba(255,255,255,.72);transition:background .2s,color .2s}
 .xbox-hero .day-tabs button.active{background:#c6ff3a;color:#0b0c0e;box-shadow:0 0 18px rgba(198,255,58,.45)}
 .xbox-body.day-body{gap:0}
 .xbox-body.day-body .day-title{font-size:17px}
-.xbox.warn .xbox-hero{background:radial-gradient(120% 140% at 100% 0%,rgba(255,181,71,.34) 0%,rgba(255,181,71,0) 55%),radial-gradient(80% 120% at 0% 100%,rgba(255,107,107,.16) 0%,rgba(255,107,107,0) 60%),linear-gradient(160deg,#0b0c0e 0%,#16191e 100%)}
-.xbox.warn .xbox-hero::after{border-color:rgba(255,181,71,.25);box-shadow:0 0 0 18px rgba(255,181,71,.04),0 0 0 40px rgba(255,181,71,.025)}
-.xbox.warn .xbox-kicker{color:#ffb547;text-shadow:0 0 14px rgba(255,181,71,.55)}
-.xbox.warn{border-color:color-mix(in srgb,var(--yellow) 40%,var(--border))}
 
 /* 루틴 종목 카드: 부위 색 띠 + 등장 애니메이션 */
 .ex-card{border-left:4px solid var(--gc,var(--border));border-radius:18px;animation:xcIn .32s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:var(--d,0ms)}

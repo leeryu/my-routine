@@ -21,7 +21,10 @@ ok('workout tab drops readiness, lower-body session and body/nutrition areas',
   !/renderReadiness\(\);|renderLowerBodyInline\(\);|renderDailyLogForm\(\);/.test(app.slice(app.indexOf('function renderGymTab'), app.indexOf('function renderShiftNote'))));
 ok('routine, day card and settings share the extra-box hero design',
   /function routineHeroHtml/.test(app) && /class="xbox rbox"/.test(app) && /class="xbox day-box"/.test(app) &&
-  /class="xbox warn"/.test(app) && /class="xbox set-hero"/.test(html) && /id="settingsStats"/.test(html));
+  /class="xbox set-hero"/.test(html) && /id="settingsStats"/.test(html));
+ok('recovery check card is no longer shown before gym A',
+  !/shouldPromptRecoveryCheck\(\)/.test(app.slice(app.indexOf('function renderDayCard'), app.indexOf('function restCardHtml'))) &&
+  !/RECOVERY CHECK/.test(app));
 ok('service worker revalidates past the browser HTTP cache',
   /fetch\(e\.request, \{ cache: 'no-cache' \}\)/.test(sw));
 ok('removed feature modules are not loaded or cached',

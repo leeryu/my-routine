@@ -946,15 +946,7 @@ function shouldPromptRecoveryCheck() {
 function renderDayCard() {
   const el = document.getElementById('dayCard');
   if (!el) return;
-  if (shouldPromptRecoveryCheck()) {
-    el.innerHTML = `<section class="xbox warn"><div class="xbox-hero"><div class="xbox-kicker">RECOVERY CHECK</div><div class="xbox-title">주말 수영 피로가 남았는지 확인</div><div class="xbox-sub">헬스 A 시작 전 한 번만 · 해당하는 것만 체크</div></div><div class="xbox-body day-body">
-<label class="chk-row"><input type="checkbox" id="mrcLat"> 광배·후면삼각근·회전근개 피로</label>
-<label class="chk-row"><input type="checkbox" id="mrcFatigue"> 전신 피로도 높음</label>
-<label class="chk-row"><input type="checkbox" id="mrcRom"> 어깨 가동범위 제한</label>
-<div class="day-hint">하나라도 해당하면 오늘은 회복, 헬스 A는 수요일로 하루 밀리고 목요일 수영은 이번 주 생략돼요.</div>
-<button type="button" class="btn-primary" onclick="submitRecoveryCheck()">확인 완료</button></div></section>`;
-    return;
-  }
+  /* 헬스 A 전 회복 체크 카드는 화면에서 뺐다(이미 밀린 주는 상단 '원래 일정으로'로 되돌릴 수 있음) */
   if (dayMode !== 'X') { el.innerHTML = ''; return; }
   const plan = todayPlan();
   const sub = daySubMode;
