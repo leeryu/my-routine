@@ -717,14 +717,25 @@ function baseExercise(rk, idx) {
   return ROUTINES[rk].exercises[idx];
 }
 /* 오늘 기록에 대체 종목 id가 박혀 있으면 그 칸은 오늘 대체 종목이다 */
+/* 세트 추가: 그날 기록(rec.addSets)에만 저장. sets = 계획 + 추가, plannedSets = 루틴 계획.
+   증량 판정(더블 프로그레션)은 계획 세트만 본다 → plannedEx() */
+const MAX_ADD_SETS = 6;
+function recAddSets(rec) {
+  return Math.min(MAX_ADD_SETS, Math.max(0, Math.floor(Number(rec?.addSets) || 0)));
+}
+function plannedEx(ex) {
+  return ex.plannedSets && ex.plannedSets !== ex.sets ? { ...ex, sets: ex.plannedSets } : ex;
+}
 function effectiveExercise(rk, idx, date) {
   const base = baseExercise(rk, idx);
   const rec = getRecord(`${rk}_${idx}_${date || todayStr()}`);
+  const add = recAddSets(rec);
+  const setInfo = { plannedSets: base.sets, sets: base.sets + add, addSets: add };
   const alt = (base.alts || []).find((a) => a.id === rec.exerciseId);
-  if (!alt) return { ...base, baseId: base.id, isVariant: false };
+  if (!alt) return { ...base, baseId: base.id, isVariant: false, ...setInfo };
   const over = {};
   ['reps', 'repMin', 'repMax', 'restSecs', 'con', 'ecc', 'tip', 'bodyweight'].forEach((k) => { if (alt[k] !== undefined) over[k] = alt[k]; });
-  return { ...base, ...over, id: alt.id, name: alt.name, increment: alt.increment ?? base.increment, defKg: alt.defKg ?? 0, target: `${base.target} · 대체`, baseId: base.id, baseName: base.name, isVariant: true };
+  return { ...base, ...over, id: alt.id, name: alt.name, increment: alt.increment ?? base.increment, defKg: alt.defKg ?? 0, target: `${base.target} · 대체`, baseId: base.id, baseName: base.name, isVariant: true, ...setInfo };
 }
 function getIncrement(ex) {
   const saved = Number(gls('increment:' + ex.id));
@@ -807,7 +818,8 @@ function renderReadiness() {
 
 /* ═══ 코치 추천 (종목 카드 한 줄) ═══
    hist: 같은 루틴·같은 종목의 지난 세션(최신순). 오늘 종목을 끝냈으면 오늘 기록을 맨 앞에 넣어 "다음 세션" 추천을 만든다. */
-function getSmartRec(rk, idx, ex, hist, entries, forNext) {
+function getSmartRec(rk, idx, exIn, hist, entries, forNext) {
+  const ex = plannedEx(exIn);
   const inc = getIncrement(ex);
   const prefix = forNext ? '다음 세션 → ' : '';
   const last = hist[0]?.rec;
@@ -1108,6 +1120,7 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
   const fallback = !prev ? exerciseHistory(ex.id, entries, true)[0] : null;
   let checkedCount = 0;
   let rows = '';
+  let prevRowKg = '';
   for (let s = 0; s < ex.sets; s++) {
     const todayKg = rec['kg_' + s];
     const todayRp = rec['reps_' + s];
@@ -1129,10 +1142,14 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
       prefilled = true;
     }
     if (kgVal === 0 && !rec['kg_' + s]) kgVal = '';
+    const bonus = s >= ex.plannedSets;
+    /* 추가 세트는 바로 앞 세트 중량을 이어받는다 */
+    if (bonus && kgVal === '' && todayKg === undefined && prevRowKg !== '') { kgVal = prevRowKg; prefilled = true; }
+    prevRowKg = kgVal;
     const checked = !!rec['checked_' + s];
     if (checked) checkedCount++;
-    rows += `<div class="set-row${checked ? ' checked' : ''}" id="setRow_${idx}_${s}">
-  <span class="set-no">${s + 1}</span>
+    rows += `<div class="set-row${checked ? ' checked' : ''}${bonus ? ' bonus' : ''}" id="setRow_${idx}_${s}">
+  <span class="set-no"${bonus ? ' title="추가 세트"' : ''}>${s + 1}</span>
   ${ex.bodyweight ? '<div class="bw-tag">맨몸</div>' : `<div class="stepper"><button class="adj-s" type="button" onclick="adj('kg',${idx},${s},-1)" data-idx="${idx}" data-s="${s}" data-type="kg" data-delta="-1" aria-label="${s + 1}세트 중량 ${inc}kg 감소">−</button><input class="rec-inp${prefilled ? ' prefilled' : ''}" type="number" inputmode="decimal" placeholder="kg" id="kg_${idx}_${s}" value="${kgVal}" oninput="onInpChange(${idx},${s})" aria-label="${s + 1}세트 중량 kg"><button class="adj-s" type="button" onclick="adj('kg',${idx},${s},1)" data-idx="${idx}" data-s="${s}" data-type="kg" data-delta="1" aria-label="${s + 1}세트 중량 ${inc}kg 증가">+</button></div>`}
   <div class="stepper reps"><button class="adj-s" type="button" onclick="adj('rp',${idx},${s},-1)" data-idx="${idx}" data-s="${s}" data-type="rp" data-delta="-1" aria-label="${s + 1}세트 횟수 1회 감소">−</button><input class="rec-inp${prefilled ? ' prefilled' : ''}" type="number" inputmode="numeric" placeholder="회" id="rp_${idx}_${s}" value="${rpVal}" oninput="onInpChange(${idx},${s})" aria-label="${s + 1}세트 반복 횟수"><button class="adj-s" type="button" onclick="adj('rp',${idx},${s},1)" data-idx="${idx}" data-s="${s}" data-type="rp" data-delta="1" aria-label="${s + 1}세트 횟수 1회 증가">+</button></div>
   <button class="set-check-btn${checked ? ' checked' : ''}" id="chk_${idx}_${s}" onclick="toggleSetCheck(${idx},${s})" type="button" aria-pressed="${checked}" aria-label="${s + 1}세트 완료">✓</button>
@@ -1174,7 +1191,9 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
 </div>`;
   const status = rec.skipped ? '건너뜀' : rec.stopped ? '중단' : finished ? '✓' : `${checkedCount}/${ex.sets}`;
   const summaryLine = (finished || rec.stopped) && rec.summary ? `<div class="ex-summary" onclick="toggleCard(${idx})">${escapeHtml(recBrief(rec, ex.sets))}${rec.lastRir && rec.lastRir !== '?' ? ` · RIR ${escapeHtml(rec.lastRir)}` : ''}${rec.stopped ? ' · 통증 중단' : ''}</div>` : '';
-  const target = ex.repMax ? `${ex.sets}세트 · ${ex.reps}회 · 휴식 ${formatRestTime(exRestSecs(ex))}` : `${ex.sets}세트 · ${ex.reps} · ${ex.target}`;
+  const setsText = `${ex.plannedSets}세트${ex.addSets ? `+${ex.addSets}` : ''}`;
+  const target = ex.repMax ? `${setsText} · ${ex.reps}회 · 휴식 ${formatRestTime(exRestSecs(ex))}` : `${setsText} · ${ex.reps} · ${ex.target}`;
+  const setAdd = `<div class="set-add-row"><button type="button" class="set-add-btn" onclick="addRoutineSet(${idx})"${ex.addSets >= MAX_ADD_SETS ? ' disabled' : ''}>＋ 세트 추가</button>${ex.addSets ? `<button type="button" class="set-add-btn ghost" onclick="removeRoutineSet(${idx})">－ 추가 세트 빼기</button>` : ''}</div>`;
   const grp = routineExerciseGroup(rk, idx, ex);
   return `<div class="ex-card${isOpen ? ' open' : ''}${finished ? ' done' : ''}${rec.stopped ? ' stopped' : ''}${rec.skipped ? ' skipped' : ''}" id="ex-${idx}" style="--gc:${grp.color};--d:${idx * 40}ms">
 <div class="ex-head" onclick="toggleCard(${idx})" role="button" tabindex="0" aria-expanded="${isOpen}" aria-label="${escapeHtml(ex.name)} 펼치기/접기">
@@ -1183,7 +1202,7 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
   <div class="ex-right"><span class="ex-status" id="exStatus_${idx}">${status}</span><span class="ex-chev">▾</span></div>
 </div>
 ${summaryLine}${detail}
-<div class="rec-body">${rec.skipped ? `<div class="skip-note">⏭ 오늘 건너뜀 <button type="button" class="quick-btn" onclick="unskipExercise(${idx})">되돌리기</button></div>` : ''}${rec.skipped ? '' : insight}${prevLine}${skipLine}${altQuick}<div class="set-head"><span></span><span>${ex.bodyweight ? '하중' : `kg (±${inc})`}</span><span>회</span><span></span></div><div class="set-list">${rows}</div>${rirRow}${extra}</div>
+<div class="rec-body">${rec.skipped ? `<div class="skip-note">⏭ 오늘 건너뜀 <button type="button" class="quick-btn" onclick="unskipExercise(${idx})">되돌리기</button></div>` : ''}${rec.skipped ? '' : insight}${prevLine}${skipLine}${altQuick}<div class="set-head"><span></span><span>${ex.bodyweight ? '하중' : `kg (±${inc})`}</span><span>회</span><span></span></div><div class="set-list">${rows}</div>${rec.skipped ? '' : setAdd}${rirRow}${extra}</div>
 </div>`;
 }
 /* ── 건너뛰기: 안 하는 종목 때문에 '완료'가 영영 안 뜨는 문제를 막는다 ── */
@@ -1379,7 +1398,8 @@ function readSetInputs(idx, ex, rec) {
   if (note) rec.note = note.value || '';
   return rec;
 }
-function stampProgression(idx, rec, ex) {
+function stampProgression(idx, rec, exIn) {
+  const ex = plannedEx(exIn);
   rec.totalReps = Progression.totalReps(rec, ex.sets);
   if (ex.repMax) rec.progressionStatus = Progression.evaluateDoubleProgression(ex, [{ date: todayStr(), rec }, ...routineHistory(currentRoutine, idx, ex)]).state;
 }
@@ -1433,6 +1453,43 @@ function toggleSetCheck(idx, s) {
   if (rec.allDone && !wasDone && finished) openNextExercise(idx);
   else if (rec.allDone && !finished) setTimeout(() => document.getElementById('rirRow_' + idx)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
   updateProgress();
+}
+/* ＋ 세트 추가 / － 추가 세트 빼기 (오늘 기록에만, 계획 세트 밑으로는 못 줄임) */
+function addRoutineSet(idx) {
+  if (!currentRoutine) return;
+  const rKey = `${currentRoutine}_${idx}_${todayStr()}`;
+  const rec = getRecord(rKey);
+  const ex = effectiveExercise(currentRoutine, idx);
+  if (ex.addSets >= MAX_ADD_SETS) { showToast(`추가 세트는 ${MAX_ADD_SETS}개까지`); return; }
+  rec.exerciseId = ex.id;
+  readSetInputs(idx, ex, rec);
+  rec.addSets = ex.addSets + 1;
+  rec.allDone = false;
+  stampProgression(idx, rec, ex);
+  saveRecord(rKey, rec);
+  rerenderCard(idx, true);
+  updateProgress();
+  showToast(`＋ ${ex.name} ${ex.sets + 1}세트째 추가`);
+  setTimeout(() => document.getElementById(`setRow_${idx}_${ex.sets}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+}
+function removeRoutineSet(idx) {
+  if (!currentRoutine) return;
+  const rKey = `${currentRoutine}_${idx}_${todayStr()}`;
+  const rec = getRecord(rKey);
+  const ex = effectiveExercise(currentRoutine, idx);
+  if (!ex.addSets) return;
+  const last = ex.sets - 1;
+  const fewer = { ...ex, sets: last, addSets: ex.addSets - 1 };
+  rec.exerciseId = ex.id;
+  ['kg_', 'reps_', 'checked_'].forEach((k) => { delete rec[k + last]; });
+  rec.addSets = fewer.addSets;
+  readSetInputs(idx, fewer, rec);
+  rec.allDone = Array.from({ length: fewer.sets }, (_, i) => !!rec['checked_' + i]).every(Boolean);
+  stampProgression(idx, rec, fewer);
+  saveRecord(rKey, rec);
+  rerenderCard(idx, true);
+  updateProgress();
+  showToast(`－ ${ex.name} ${last + 1}세트 뺌`);
 }
 function setRir(idx, v) {
   const rKey = `${currentRoutine}_${idx}_${todayStr()}`;
@@ -1540,7 +1597,7 @@ function computeVolume(rk, date) {
   let vol = 0;
   ROUTINES[rk].exercises.forEach((ex, i) => {
     const rec = getRecord(`${rk}_${i}_${d}`);
-    for (let s = 0; s < ex.sets; s++) vol += (+rec['kg_' + s] || 0) * (+rec['reps_' + s] || 0);
+    for (let s = 0; s < ex.sets + recAddSets(rec); s++) vol += (+rec['kg_' + s] || 0) * (+rec['reps_' + s] || 0);
   });
   return Math.round(vol);
 }
@@ -1593,7 +1650,7 @@ function finalizeWorkoutCompletion(routineKey, date) {
   let completion = gls(key);
   if (!completion) {
     const routine = ROUTINES[routineKey];
-    const totalSets = routine.exercises.reduce((sum, ex, i) => sum + (getRecord(`${routineKey}_${i}_${date}`).skipped ? 0 : ex.sets), 0);
+    const totalSets = routine.exercises.reduce((sum, ex, i) => { const rec = getRecord(`${routineKey}_${i}_${date}`); return sum + (rec.skipped ? 0 : ex.sets + recAddSets(rec)); }, 0);
     const plan = nextSessionPlan(routineKey, date);
     completion = CompletionSync.buildWorkoutCompletion({
       routineKey,
@@ -1764,7 +1821,9 @@ function plannedDirectSetsLeft() {
       if (date === today) {
         const rec = getRecord(`${rk}_${idx}_${date}`);
         if (rec.skipped || rec.stopped) return;
-        for (let s = 0; s < ex.sets; s++) if (rec['checked_' + s] || (rec.allDone && rec['reps_' + s])) n--;
+        const total = ex.sets + recAddSets(rec);
+        n = total;
+        for (let s = 0; s < total; s++) if (rec['checked_' + s] || (rec.allDone && rec['reps_' + s])) n--;
       }
       left[ex.directMuscle] = (left[ex.directMuscle] || 0) + Math.max(0, n);
     });
@@ -2078,10 +2137,13 @@ function collectGymSession(rk, date) {
   const complete = READINESS_SCALES.every(([k]) => Number(raw[k]) >= 1);
   const readiness = snap?.readiness || { sleep: raw.sleep ?? null, fatigue: raw.fatigue ?? null, pain: raw.pain ?? null,
     score: complete ? Math.round((raw.sleep / 5) * 40 + ((6 - raw.fatigue) / 5) * 30 + ((6 - raw.pain) / 5) * 30) : null };
+  /* 볼륨·세트는 기록에서 매번 다시 계산: 완료 후 세트를 추가·수정해도 AI 복사에 반영 (기록이 비면 완료 스냅샷 값) */
+  const liveVolume = computeVolume(rk, date);
+  const liveSets = routine.exercises.reduce((sum, _, i) => sum + recSetCount(getRecord(`${rk}_${i}_${date}`)), 0);
   return {
     routineLabel: routine.label,
-    volumeKg: snap?.volumeKg ?? computeVolume(rk, date),
-    totalSets: snap?.totalSets ?? routine.exercises.reduce((sum, _, i) => sum + recSetCount(getRecord(`${rk}_${i}_${date}`)), 0),
+    volumeKg: liveVolume || snap?.volumeKg || 0,
+    totalSets: liveSets || snap?.totalSets || 0,
     readiness,
     exercises,
   };
@@ -2727,7 +2789,7 @@ function getWeeklyDirectSets(dates) {
     const ex = slotExerciseForRecord(match[1], Number(match[2]), rec);
     if (!ex?.directMuscle) return;
     let completed = 0;
-    for (let s = 0; s < ex.sets; s++) if (rec['checked_' + s] || (rec.allDone && rec['reps_' + s])) completed++;
+    for (let s = 0; s < ex.sets + recAddSets(rec); s++) if (rec['checked_' + s] || (rec.allDone && rec['reps_' + s])) completed++;
     totals[ex.directMuscle] += completed;
   });
   return totals;
