@@ -124,7 +124,9 @@
       const done = exercises.filter((ex) => ex.summary).length;
       const lines = [`## ${g.routineLabel}${done < exercises.length ? ` (${done}/${exercises.length}종목 진행)` : ''}`];
       lines.push(`총 볼륨 ${g.volumeKg}kg / 총 ${g.totalSets}세트`);
-      lines.push(readinessLine(g.readiness));
+      /* 컨디션 입력 UI는 없어졌다: 예전에 입력한 날만 줄을 넣고 '미입력' 줄은 생략 */
+      const r = g.readiness;
+      if (r && r.score !== null && r.score !== undefined) lines.push(readinessLine(r));
       lines.push('', ...exercises.map(exerciseLine));
       const nexts = exercises.filter((ex) => ex.summary && ex.next);
       if (nexts.length) lines.push('', '앱이 계산한 다음 세션 제안(더블 프로그레션):', ...nexts.map((ex) => `- ${ex.name}: ${ex.next}`));

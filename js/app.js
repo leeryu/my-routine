@@ -918,14 +918,12 @@ function setDayMode(mode, sub, persist = true) {
   renderGymTab();
 }
 
+/* 오늘 컨디션·하체 재도입 세션·몸/영양 입력은 화면에서 뺐다(함수·저장 데이터는 그대로 두고 호출만 안 함) */
 function renderGymTab() {
   renderShiftNote();
   renderDayCard();
-  renderReadiness();
   renderRoutine();
-  renderLowerBodyInline();
   renderExtraBox();
-  renderDailyLogForm();
 }
 /* 회복 체크로 일정이 밀린 주: 데일리 탭이 없어져서 되돌리기를 오늘 운동 탭 위에 둔다 */
 function renderShiftNote() {
@@ -948,22 +946,15 @@ function shouldPromptRecoveryCheck() {
 function renderDayCard() {
   const el = document.getElementById('dayCard');
   if (!el) return;
-  if (shouldPromptRecoveryCheck()) {
-    el.innerHTML = `<div class="day-card warn"><div class="day-kicker">헬스 A 전 회복 체크</div><div class="day-title">주말 수영 피로가 남았는지 확인</div>
-<label class="chk-row"><input type="checkbox" id="mrcLat"> 광배·후면삼각근·회전근개 피로</label>
-<label class="chk-row"><input type="checkbox" id="mrcFatigue"> 전신 피로도 높음</label>
-<label class="chk-row"><input type="checkbox" id="mrcRom"> 어깨 가동범위 제한</label>
-<div class="day-hint">하나라도 해당하면 오늘은 회복, 헬스 A는 수요일로 하루 밀리고 목요일 수영은 이번 주 생략돼요.</div>
-<button type="button" class="btn-primary" onclick="submitRecoveryCheck()">확인 완료</button></div>`;
-    return;
-  }
+  /* 헬스 A 전 회복 체크 카드는 화면에서 뺐다(이미 밀린 주는 상단 '원래 일정으로'로 되돌릴 수 있음) */
   if (dayMode !== 'X') { el.innerHTML = ''; return; }
   const plan = todayPlan();
   const sub = daySubMode;
   const tabs = [['swim', '🏊 수영'], ['core', '🧘 홈코어'], ['rest', '😴 휴식']]
     .map(([k, label]) => `<button type="button" class="${sub === k ? 'active' : ''}" onclick="setDayMode('X','${k}')">${label}</button>`).join('');
   const body = sub === 'swim' ? swimCardHtml(plan) : sub === 'core' ? coreCardHtml() : restCardHtml(plan);
-  el.innerHTML = `<div class="day-card"><div class="day-kicker">오늘 계획 · ${escapeHtml(plan.plan)}</div><div class="day-tabs">${tabs}</div>${body}</div>`;
+  const kicker = { swim: 'SWIM DAY', core: 'CORE 10', rest: 'REST DAY' }[sub] || 'TODAY';
+  el.innerHTML = `<section class="xbox day-box"><div class="xbox-hero"><div class="xbox-kicker">${kicker}</div><div class="xbox-title">${escapeHtml(plan.plan)}</div><div class="xbox-sub">오늘 할 걸 골라 · 헬스를 하려면 위 A·B</div><div class="day-tabs">${tabs}</div></div><div class="xbox-body day-body">${body}</div></section>`;
 }
 function restCardHtml(plan) {
   return `<div class="day-title">${plan.type === '회복' ? '오늘은 회복일' : '오늘은 쉬는 날'}</div>
@@ -975,7 +966,8 @@ function swimCardHtml(plan) {
   const done = swimDoneOn(todayStr());
   const title = plan.kind === 'swim' ? plan.plan : '수영';
   const val = (v) => (v ?? '');
-  return `<div class="day-title">${escapeHtml(title)}</div>
+  /* 수영 날이면 히어로 제목과 같은 문구라 본문 제목은 생략 */
+  return `${plan.kind === 'swim' ? '' : `<div class="day-title">${escapeHtml(title)}</div>`}
 <button type="button" class="swim-done${done ? ' on' : ''}" onclick="toggleSwimDone()" aria-pressed="${done}">${done ? '✓ 수영 완료' : '수영 완료 체크'}</button>
 ${plan.fallbackB && !done ? '<button type="button" class="btn-ghost btn-block" onclick="switchToBToday()">오늘 수영 못 함 → 헬스 B로 전환</button>' : ''}
 <div class="dl-grid">
@@ -1077,8 +1069,33 @@ function renderRoutine() {
   const today = todayStr();
   const entries = recEntries();
   const openIdx = getCurrentExerciseIdx();
-  content.innerHTML = r.exercises.map((_, idx) => exerciseCardHtml(rk, idx, today, entries, idx === openIdx)).join('') + routineFooterHtml(rk, today);
+  content.innerHTML = routineHeroHtml(rk, today) + r.exercises.map((_, idx) => exerciseCardHtml(rk, idx, today, entries, idx === openIdx)).join('') + routineFooterHtml(rk, today);
   updateProgress();
+}
+/* 루틴 상단 히어로: 추가 종목 박스와 같은 디자인 언어 */
+function routineHeroHtml(rk, today) {
+  const r = ROUTINES[rk];
+  return `<section class="xbox rbox"><div class="xbox-hero"><div class="xbox-kicker">ROUTINE ${rk}</div><div class="xbox-title">${escapeHtml(r.tag.split(' · ')[0])}</div><div class="xbox-sub">${escapeHtml(r.label)} · ${r.exercises.length}종목 · 카드 탭해서 펼치고 세트마다 체크</div><div class="xbox-stats" id="routineStats">${routineStatsHtml(rk, today)}</div></div></section>`;
+}
+function routineStatsHtml(rk, today) {
+  const r = ROUTINES[rk];
+  let sets = 0;
+  let total = 0;
+  r.exercises.forEach((_, i) => {
+    const rec = getRecord(`${rk}_${i}_${today}`);
+    if (rec.skipped) return;
+    const ex = effectiveExercise(rk, i, today);
+    total += ex.sets;
+    for (let s = 0; s < ex.sets; s++) if (rec['checked_' + s]) sets++;
+  });
+  const vol = computeVolume(rk, today);
+  return `<div><b>${getDoneCount(rk)}/${r.exercises.length}</b><span>종목</span></div><div><b>${sets}/${total}</b><span>세트</span></div><div><b>${vol ? formatKg(vol) : '—'}</b><span>볼륨</span></div>`;
+}
+/* 종목 카드 왼쪽 색 띠: 추가 종목과 같은 부위 색 */
+function routineExerciseGroup(rk, idx, ex) {
+  const base = baseExercise(rk, idx);
+  const group = EXTRA_GROUP_BY_ID[ex.id] || EXTRA_GROUP_BY_ID[base.id] || MUSCLE_GROUP[base.directMuscle] || '기타';
+  return { label: base.directMuscle || group, color: extraGroupColor(group) };
 }
 function exerciseCardHtml(rk, idx, today, entries, isOpen) {
   const ex = effectiveExercise(rk, idx, today);
@@ -1158,10 +1175,11 @@ function exerciseCardHtml(rk, idx, today, entries, isOpen) {
   const status = rec.skipped ? '건너뜀' : rec.stopped ? '중단' : finished ? '✓' : `${checkedCount}/${ex.sets}`;
   const summaryLine = (finished || rec.stopped) && rec.summary ? `<div class="ex-summary" onclick="toggleCard(${idx})">${escapeHtml(recBrief(rec, ex.sets))}${rec.lastRir && rec.lastRir !== '?' ? ` · RIR ${escapeHtml(rec.lastRir)}` : ''}${rec.stopped ? ' · 통증 중단' : ''}</div>` : '';
   const target = ex.repMax ? `${ex.sets}세트 · ${ex.reps}회 · 휴식 ${formatRestTime(exRestSecs(ex))}` : `${ex.sets}세트 · ${ex.reps} · ${ex.target}`;
-  return `<div class="ex-card${isOpen ? ' open' : ''}${finished ? ' done' : ''}${rec.stopped ? ' stopped' : ''}${rec.skipped ? ' skipped' : ''}" id="ex-${idx}">
+  const grp = routineExerciseGroup(rk, idx, ex);
+  return `<div class="ex-card${isOpen ? ' open' : ''}${finished ? ' done' : ''}${rec.stopped ? ' stopped' : ''}${rec.skipped ? ' skipped' : ''}" id="ex-${idx}" style="--gc:${grp.color};--d:${idx * 40}ms">
 <div class="ex-head" onclick="toggleCard(${idx})" role="button" tabindex="0" aria-expanded="${isOpen}" aria-label="${escapeHtml(ex.name)} 펼치기/접기">
   <div class="ex-num">${String(idx + 1).padStart(2, '0')}</div>
-  <div class="ex-name-wrap"><span class="ex-name">${escapeHtml(ex.name)}<button class="ex-info-btn" onclick="event.stopPropagation();toggleExInfo(${idx})" type="button" aria-label="${escapeHtml(ex.name)} 폼 가이드·설정">ⓘ</button></span><span class="ex-target">${escapeHtml(target)}</span></div>
+  <div class="ex-name-wrap"><span class="ex-name">${escapeHtml(ex.name)}<button class="ex-info-btn" onclick="event.stopPropagation();toggleExInfo(${idx})" type="button" aria-label="${escapeHtml(ex.name)} 폼 가이드·설정">ⓘ</button></span><span class="ex-meta"><span class="xc-grp">${escapeHtml(grp.label)}</span><span class="ex-target">${escapeHtml(target)}</span></span></div>
   <div class="ex-right"><span class="ex-status" id="exStatus_${idx}">${status}</span><span class="ex-chev">▾</span></div>
 </div>
 ${summaryLine}${detail}
@@ -1236,6 +1254,7 @@ function rerenderCard(idx, keepOpen) {
   const wrap = document.createElement('div');
   wrap.innerHTML = exerciseCardHtml(currentRoutine, idx, todayStr(), recEntries(), open);
   const next = wrap.firstElementChild;
+  next.classList.add('noanim');
   card.replaceWith(next);
   if (infoOpen) document.getElementById('exInfo_' + idx)?.classList.add('show');
   if (extraOpen) { const d = next.querySelector('.rec-extra-wrap'); if (d) d.open = true; }
@@ -1546,6 +1565,8 @@ function updateProgress() {
   if (fill) fill.style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
   if (text) text.textContent = done >= total ? '완료' : `${done}/${total} · ~${estimateRemainingMinutes()}분`;
   if (title) title.textContent = `${r.label} · ${r.tag}`;
+  const stats = document.getElementById('routineStats');
+  if (stats) stats.innerHTML = routineStatsHtml(currentRoutine, todayStr());
   if (done === total && total > 0) {
     const completion = finalizeWorkoutCompletion(currentRoutine, todayStr());
     if (banner && banner.dataset.id !== completion.id) {
@@ -1624,7 +1645,7 @@ function renderCompleteBanner(completion) {
 <p class="done-time">${completed.getHours()}시 ${String(completed.getMinutes()).padStart(2, '0')}분 · 자동 저장됨</p>
 <div class="complete-stats"><div class="cs"><span class="cs-val">${completion.exercises.filter((e) => !e.skipped).length}</span><div class="cs-label">종목</div></div><div class="cs"><span class="cs-val">${formatKg(completion.volumeKg)}</span><div class="cs-label">총 볼륨</div></div><div class="cs"><span class="cs-val">${completion.totalSets}</span><div class="cs-label">세트</div></div></div>
 <div class="done-next"><b>다음 세션 예고</b><ul>${nextLines}${cautionLines}</ul></div>
-<div class="done-advice">${score === null || score === undefined ? '컨디션 미입력' : `컨디션 ${score}점`} · 단백질 ${PROTEIN_TARGET_TEXT} · 수면 7시간+${completion.routineKey === 'B' ? ' · 토요일 메인 수영 전 회복 우선' : ''}</div>
+<div class="done-advice">${score === null || score === undefined ? '' : `컨디션 ${score}점 · `}단백질 ${PROTEIN_TARGET_TEXT} · 수면 7시간+${completion.routineKey === 'B' ? ' · 토요일 메인 수영 전 회복 우선' : ''}</div>
 <div class="done-btns"><button class="cal-btn" id="calBtn" type="button" onclick="copyDayShare('${completion.date}', this)">📋 AI용 복사</button><button class="cal-btn" type="button" onclick="exportBackup()">📤 백업</button></div>
 <p class="notion-sync-status" id="notionSyncStatus"></p>`;
 }
@@ -2909,6 +2930,7 @@ function renderWeeklySummary() {
 }
 
 /* ── 최근 기록: 헬스(탭하면 종목 상세) + 수영·홈코어 ── */
+const HIST_KIND_COLOR = { gym: 'var(--lime-line)', swim: '#4dabf7', core: '#ff8cc6', extra: '#b197fc' };
 function buildHistLog(index) {
   const logWrap = document.getElementById('histLog');
   if (!logWrap) return;
@@ -2939,7 +2961,8 @@ function buildHistLog(index) {
       : h.lines ? `<div class="hist-ex">${h.lines.map((e) => `<div><b>${escapeHtml(e.name)}</b> ${escapeHtml(e.summary)}</div>`).join('')}</div>` : '';
     const copyBtn = `<button type="button" class="hist-copy" aria-label="${shortDate(h.date)} 기록 AI용 복사" onclick="event.preventDefault();event.stopPropagation();copyDayShare('${h.date}', this)">📋</button>`;
     const inner = `<span class="hist-date">${shortDate(h.date)}</span><span class="hist-main"><span class="hist-routine">${icon[h.kind]} ${escapeHtml(h.title)}</span><span class="hist-detail">${escapeHtml(h.detail)}</span></span>${copyBtn}`;
-    return detail ? `<details class="hist-log-item"><summary>${inner}<span class="sec-chev">▾</span></summary>${detail}</details>` : `<div class="hist-log-item">${inner}</div>`;
+    const tone = ` style="--gc:${HIST_KIND_COLOR[h.kind]}"`;
+    return detail ? `<details class="hist-log-item"${tone}><summary>${inner}<span class="sec-chev">▾</span></summary>${detail}</details>` : `<div class="hist-log-item"${tone}>${inner}</div>`;
   }).join('')}</div>`;
 }
 
@@ -3150,7 +3173,10 @@ function renderSettings() {
   updateBackupNote();
   renderAutoBackupList();
   hydrateNotionWebhookSettings();
-  buildHistLog(activityIndex());
+  const index = activityIndex();
+  const stats = document.getElementById('settingsStats');
+  if (stats) stats.innerHTML = `<div><b>${index.gym.size}</b><span>헬스일</span></div><div><b>${index.swim.size}</b><span>수영일</span></div><div><b>${index.core.size}</b><span>홈코어</span></div>`;
+  buildHistLog(index);
 }
 /* role="button" div 키보드 지원 */
 document.addEventListener('keydown', (e) => {

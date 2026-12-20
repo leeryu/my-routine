@@ -10,13 +10,14 @@
   --text:#0e1012;--text-2:#4a5058;--text-3:#7a818a;
   --inp:#fff;--hero:#0b0c0e;--hero-2:#15181c;
   --mono:'Space Grotesk',sans-serif;--sans:'Noto Sans KR',sans-serif;
+  --lime-line:#8fd400;
   --r:20px;--rs:12px;--sh:0 1px 2px rgba(10,12,14,.04),0 6px 20px rgba(10,12,14,.05);--shm:0 10px 32px rgba(10,12,14,.12);
 }
 body.dark{
   color-scheme:dark;
   --bg:#08090b;--surface:#111317;--card:#111317;--raised:#171a1f;--border:#22262d;
   --accent:#c6ff3a;--on-accent:#0b0c0e;--accent-text:#c6ff3a;--accent-soft:rgba(198,255,58,.08);--accent-mid:rgba(198,255,58,.38);--accent-ink:#c6ff3a;
-  --glow:rgba(198,255,58,.22);
+  --glow:rgba(198,255,58,.22);--lime-line:#c6ff3a;
   --green:#3ee0a4;--green-soft:rgba(62,224,164,.10);--yellow:#ffb547;--yellow-soft:rgba(255,181,71,.10);--red:#ff5d62;--red-soft:rgba(255,93,98,.10);
   --text:#f3f5f0;--text-2:#aab1ba;--text-3:#6d7580;--inp:#0c0e11;
   --sh:0 1px 0 rgba(255,255,255,.03) inset;--shm:0 0 0 1px rgba(198,255,58,.18),0 14px 40px rgba(0,0,0,.55);
@@ -511,3 +512,44 @@ div.hist-log-item,.hist-log-item>summary{display:flex;gap:12px;align-items:flex-
 .lb-stage-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .bnav{max-width:360px}
 .xpick-search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+
+/* ═══ 전체 디자인 통일: 추가 종목(xbox) 언어를 루틴·그 외 날·회복 체크·완료·설정·기록에 적용 ═══ */
+.xbox.rbox{margin:0 0 12px}
+.xbox.rbox .xbox-hero,.xbox.set-hero .xbox-hero{padding-bottom:14px}
+.xbox.set-hero{margin:0 0 18px}
+.xbox.day-box{margin:0 0 12px}
+.xbox-hero .day-tabs{position:relative;z-index:1;margin:14px 0 0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);border-radius:14px}
+.xbox-hero .day-tabs button{min-height:40px;border-radius:11px;color:rgba(255,255,255,.72);transition:background .2s,color .2s}
+.xbox-hero .day-tabs button.active{background:#c6ff3a;color:#0b0c0e;box-shadow:0 0 18px rgba(198,255,58,.45)}
+.xbox-body.day-body{gap:0}
+.xbox-body.day-body .day-title{font-size:17px}
+
+/* 루틴 종목 카드: 부위 색 띠 + 등장 애니메이션 */
+.ex-card{border-left:4px solid var(--gc,var(--border));border-radius:18px;animation:xcIn .32s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:var(--d,0ms)}
+.ex-card.noanim{animation:none}
+.ex-card .ex-num{color:var(--gc,var(--text-3));text-shadow:0 0 14px color-mix(in srgb,var(--gc,transparent) 35%,transparent)}
+.ex-card.open{border-left-color:var(--gc,var(--accent))}
+.ex-card.done{border-left-color:var(--green)}
+.ex-card.done:not(.open){background:linear-gradient(180deg,var(--green-soft),var(--surface) 70%)}
+.ex-card.stopped{border-left-color:var(--red)}
+.ex-meta{display:flex;align-items:center;gap:6px;min-width:0;margin-top:1px}
+.ex-meta .ex-target{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex-meta .xc-grp{font-size:9.5px;padding:1px 7px}
+
+/* 완료 배너: 히어로와 같은 글로우·링 */
+.complete-banner{position:relative;overflow:hidden;border-radius:24px;background:radial-gradient(120% 140% at 100% 0%,rgba(198,255,58,.32) 0%,rgba(198,255,58,0) 55%),radial-gradient(80% 120% at 0% 100%,rgba(77,171,247,.16) 0%,rgba(77,171,247,0) 60%),linear-gradient(160deg,#0b0c0e 0%,#16191e 100%)}
+.complete-banner::after{content:'';position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;border:1px solid rgba(198,255,58,.22);box-shadow:0 0 0 18px rgba(198,255,58,.04),0 0 0 40px rgba(198,255,58,.025);pointer-events:none}
+.complete-banner>*{position:relative;z-index:1}
+.done-title{text-shadow:0 0 18px rgba(198,255,58,.35)}
+
+/* 오늘 운동 AI 복사: 다크 히어로 버튼 */
+.share-today{min-height:56px;margin:14px 0 4px;border-radius:18px;border:1px solid rgba(198,255,58,.45);background:radial-gradient(120% 200% at 100% 0%,rgba(198,255,58,.28) 0%,rgba(198,255,58,0) 60%),linear-gradient(160deg,#0b0c0e,#16191e);color:#c6ff3a;font-size:14px;font-weight:900;letter-spacing:-.2px;box-shadow:0 10px 28px rgba(0,0,0,.18),0 0 22px rgba(198,255,58,.12)}
+.share-today:active{transform:scale(.98)}
+
+/* 설정 탭: 섹션 헤더·박스를 xbox 카드 톤으로 */
+.sec-icon{background:linear-gradient(160deg,#0b0c0e,#1b1f25);border:1px solid rgba(198,255,58,.35);color:#c6ff3a;box-shadow:0 0 14px rgba(198,255,58,.18)}
+.settings-box,.backup-box,.webhook-box{border:1px solid var(--border);border-radius:24px;box-shadow:var(--shm)}
+.hist-log{border:1px solid var(--border);border-radius:24px;box-shadow:var(--shm);padding:6px}
+.hist-log-item{border-bottom:0;border-left:4px solid var(--gc,var(--border));border-radius:14px;background:var(--raised);margin:6px 4px}
+.hist-log-item:first-child{margin-top:4px}
+.hist-log-item:last-child{margin-bottom:4px}
